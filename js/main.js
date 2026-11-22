@@ -22,7 +22,7 @@ import { IsobarLayer } from './isobars.js';
 import { Panel } from './panel.js';
 import { AirportLayer, CycloneLayer, EventLayer } from './points-layers.js';
 import { PlaceSearch } from './search.js';
-import { load, save } from './store.js';
+import * as preferences from './store.js';
 import { ForecastStrip } from './strip.js';
 import { Timeline } from './timeline.js';
 import { defaultSystem, describeWind, formatValue, fullSpeed, SYSTEMS } from './units.js';
@@ -30,7 +30,10 @@ import { WmsLayer } from './wms-layer.js';
 
 import { Lifetime } from './lifetime.js';
 
-export function startIsobar(root, surface, {placeKey, defaultView}) {
+export function startIsobar(root, surface, {placeKey, defaultView, guest = false}) {
+const transient = new Map();
+const load = guest ? (key,fallback) => transient.get(key) ?? fallback : preferences.load;
+const save = guest ? (key,value) => transient.set(key,value) : preferences.save;
 const STATUS_TICK_MS = 30_000;
 const DEFAULT_FILL_OPACITY = 0.72;
 const byId = (id) => root.getElementById(id);
@@ -552,7 +555,7 @@ const openGlobe = (lat, lng) => {
   return GlobeMap.create(globeContainer, {
     lat,
     lng,
-    zoom: fitGlobeZoom(surface.clientWidth - left, surface.clientHeight, lat),
+    zoom: fitGlobeZoom(surface.clientWidth - left, surface.clientHeight, lat, defaultView?.globeShare),
     clearOf: { left },
   }, { ...globeCallbacks, signal: lifetime.signal });
 };

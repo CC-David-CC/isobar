@@ -70,7 +70,10 @@ export function mount(host) {
       const subject = !domHost && host.storage?.signedInSubject?.();
       const placeKey = domHost ? 'places.standalone' : subject ? 'places.account.' + encodeURIComponent(subject) : null;
       surface.innerHTML = markup;
-      stop = startIsobar(root, surface, { placeKey, defaultView: !domHost ? { center: [33.749, -84.38798], zoom: 6, radar: 'radar' } : null });
+      const guest = !domHost && host.session?.()?.public.kind === 'anonymous';
+      const defaultView = guest ? {center:[39, -98], zoom:4, radar:'radar', globeShare:1.05}
+        : !domHost ? {center:[33.749, -84.38798], zoom:6, radar:'radar'} : null;
+      stop = startIsobar(root, surface, { placeKey, defaultView, guest });
       element.dataset.state = 'ready';
       element.removeAttribute('aria-busy');
     }).catch((error) => {
