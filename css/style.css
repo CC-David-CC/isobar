@@ -27,6 +27,8 @@
   --trace: #5b2a9d;
   --rain: #2f7fc1;
   --strip-height: 0px;
+  --credit-height: 24px;
+  --timeline-height: 54px;
   --rail-width: 288px;
   color-scheme: dark;
 }
@@ -55,6 +57,7 @@ button { font: inherit; color: inherit; }
   background: var(--night);
   font: inherit;
 }
+#map, #globe { touch-action: none; }
 
 /* Satellite: cloud tops glow and the land stays dark, so the map still reads underneath. */
 #map .leaflet-satelliteWorld-pane {
@@ -562,10 +565,10 @@ h2 { font-size: 21px; font-weight: 700; }
 #timeline {
   position: absolute;
   z-index: 950;
-  bottom: calc(var(--strip-height) + 30px);
+  bottom: calc(var(--strip-height) + var(--credit-height) + 4px);
   left: max(calc(var(--rail-width) + 24px), calc(50% - 280px));
   display: grid;
-  grid-template-columns: minmax(60px, 1fr) 8em 3em;
+  grid-template-columns: minmax(60px, 1fr) 8em max-content;
   align-items: center;
   gap: 6px;
   width: min(560px, calc(100% - var(--rail-width) - 36px));
@@ -575,8 +578,10 @@ h2 { font-size: 21px; font-weight: 700; }
 }
 #timeline input { width: 100%; min-width: 0; margin: 0; touch-action: none; accent-color: var(--lamp); }
 #timeline output { min-width: 0; font-size: 12px; line-height: 1.15; }
-#timeline .quiet-button { flex: none; }
-.isobar-root.has-timeline #hint { bottom: calc(var(--strip-height) + 78px); }
+#timeline .quiet-button { white-space: nowrap; }
+.isobar-root.has-timeline #hint {
+  bottom: calc(var(--strip-height) + var(--credit-height) + var(--timeline-height) + 10px);
+}
 
 /* ---- Readouts and map marks ---- */
 #readout { display: grid; gap: 1px; }
@@ -638,9 +643,11 @@ h2 { font-size: 21px; font-weight: 700; }
 
 /* ---- Phones ---- */
 @container isobar (max-width: 640px) {
-  #rail { max-height: calc(100cqh - var(--strip-height)); }
+  #rail { width: 100%; max-height: calc(100cqh - var(--strip-height)); }
+  .isobar-root:has(#view-toggle:not([hidden])) .rail-head { padding-right: 106px; }
+  .rail-tools { gap: 4px; }
   .isobar-root.has-timeline #rail {
-    max-height: calc(100cqh - var(--strip-height) - var(--credit-height, 24px) - 68px);
+    max-height: calc(100cqh - var(--strip-height) - var(--credit-height) - var(--timeline-height) - 12px);
   }
   .place-search { padding: 0 8px 4px; }
   #layers-toggle {
@@ -659,7 +666,7 @@ h2 { font-size: 21px; font-weight: 700; }
   .isobar-root.layers-open .layer-toggle { width: 100%; max-width: none; }
   .isobar-root.layers-open .layer-toggle[aria-pressed="true"] .legend { display: block; }
   .isobar-root.layers-open .layer-status { white-space: normal; }
-  #timeline { left: 8px; grid-template-columns: minmax(60px, 1fr) 6em 3em; width: calc(100cqw - 16px); bottom: calc(var(--strip-height) + 24px); gap: 6px; padding: 5px 8px; }
+  #timeline { left: 8px; grid-template-columns: minmax(50px, 1fr) minmax(4em, 6em) max-content; width: calc(100cqw - 16px); gap: 6px; padding: 5px 8px; }
   #timeline output { min-width: 44px; max-width: 110px; white-space: normal; font-size: 11px; line-height: 1.15; }
   .strip-head { flex-wrap: wrap; }
   .strip-tools { width: 100%; justify-content: space-between; }
@@ -673,7 +680,9 @@ h2 { font-size: 21px; font-weight: 700; }
 .row-extra summary { cursor: pointer; }
 .row-extra summary:hover { color: var(--snow); }
 #readout { left: 312px; }
-.isobar-root.has-timeline #readout { bottom: calc(var(--strip-height) + 78px); }
+.isobar-root.has-timeline #readout {
+  bottom: calc(var(--strip-height) + var(--credit-height) + var(--timeline-height) + 10px);
+}
 #fill-active {
   position: absolute;
   z-index: 1000;
@@ -688,13 +697,11 @@ h2 { font-size: 21px; font-weight: 700; }
 }
 @container isobar (max-width: 640px) {
   #readout { left: 12px; }
-  .isobar-root.has-timeline #readout { bottom: calc(var(--strip-height) + var(--credit-height, 24px) + 46px); }
-  #timeline { bottom: calc(var(--strip-height) + var(--credit-height, 24px) + 4px); }
   #fill-active {
     top: auto;
     right: 8px;
     left: 8px;
-    bottom: calc(var(--strip-height) + var(--credit-height, 24px) + 46px);
+    bottom: calc(var(--strip-height) + var(--credit-height) + var(--timeline-height) + 10px);
     width: auto;
     padding: 6px 8px;
   }
@@ -788,7 +795,7 @@ h2 { font-size: 21px; font-weight: 700; }
 @container isobar (max-width: 640px) {
   #globe .maplibregl-ctrl-group { display: none; }
   #globe .maplibregl-ctrl-bottom-right .globe-credits { max-width: 100cqw; font-size: 10px; text-align: left; }
-  #view-toggle { top: 12px; right: 8px; bottom: auto; padding: 5px 8px; font-size: 12px; }
+  #view-toggle { top: 8px; right: max(12px, env(safe-area-inset-right)); bottom: auto; padding: 4px 8px; font-size: 12px; }
 }
 
 /* A window-sized containing block; no page-wide CSS or fixed viewport geometry. */

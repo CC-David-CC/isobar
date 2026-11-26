@@ -56,12 +56,17 @@ PANE_ORDER.forEach((name, index) => {
   pane.style.pointerEvents = name === 'clickable' ? 'auto' : 'none';
 });
 
-// Keeps the time bar and legend clear of the map credits, which grow with the layers that are on.
-// Whichever kind of map is showing owns the credits, and the hidden one measures zero.
-const creditWatcher = new ResizeObserver(([{ target }]) => {
-  if (target.offsetHeight > 0) surface.style.setProperty('--credit-height', `${target.offsetHeight}px`);
-});
-creditWatcher.observe(map.attributionControl.getContainer());
+// The credits can wrap when layers change or when the window narrows.
+const flatCredits = map.attributionControl.getContainer();
+const timelineBox = byId('timeline');
+let activeCredits = flatCredits;
+function sizeMapControls() {
+  surface.style.setProperty('--credit-height', `${Math.ceil(activeCredits.getBoundingClientRect().height)}px`);
+  surface.style.setProperty('--timeline-height', `${Math.ceil(timelineBox.getBoundingClientRect().height)}px`);
+}
+const creditWatcher = new ResizeObserver(sizeMapControls);
+creditWatcher.observe(flatCredits, { box: 'border-box' });
+creditWatcher.observe(timelineBox, { box: 'border-box' });
 lifetime.add(() => creditWatcher.disconnect());
 
 const notice = byId('notice');
@@ -104,7 +109,7 @@ const service = new GridService();
 lifetime.add(() => service.dispose());
 let fill = null;
 let fillId = null;
-const timeline = new Timeline(byId('timeline'), {
+const timeline = new Timeline(timelineBox, {
   surface,
   onChange: () => updateTimedLayers(),
 });
@@ -583,7 +588,9 @@ function useGlobe(next) {
   viewMode = 'globe';
   layerKinds = GLOBE_LAYERS;
   layerTarget = next;
-  creditWatcher.observe(next.creditBox);
+  activeCredits = next.creditBox;
+  creditWatcher.observe(activeCredits, { box: 'border-box' });
+  sizeMapControls();
 }
 
 function useFlat({ lat, lng, zoom }) {
@@ -593,6 +600,8 @@ function useFlat({ lat, lng, zoom }) {
     globe = null;
   }
   flatContainer.hidden = false;
+  activeCredits = flatCredits;
+  sizeMapControls();
   map.invalidateSize({ animate: false });
   map.setView([lat, lng], Math.min(Math.max(Math.round(zoom), map.getMinZoom()), map.getMaxZoom()), { animate: false });
   startFlatBasemap();
