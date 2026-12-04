@@ -12,7 +12,7 @@ import { encodePng } from './png.js';
 const STYLE_TIMEOUT_MS = 15_000;
 const SLOW_MS = 8_000;
 const TILE_RETRY_MS = 1500;
-const CREDIT_PREFIX = '<a href="https://maplibre.org" target="_blank" rel="noopener">MapLibre</a>';
+const CREDIT_PREFIX = 'MapLibre';
 const CHANGE_MS = 400;
 const FLIGHT_MS = 1500;
 

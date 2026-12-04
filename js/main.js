@@ -48,7 +48,7 @@ lifetime.add(() => map.remove());
 const opening = defaultView ?? openingView(Intl.DateTimeFormat().resolvedOptions().timeZone, -new Date().getTimezoneOffset());
 if (opening.bounds) map.fitBounds(opening.bounds, { animate: false });
 else map.setView(opening.center, opening.zoom, { animate: false });
-map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
+map.attributionControl.setPrefix('Leaflet');
 L.control.zoom({ position: 'bottomright' }).addTo(map);
 PANE_ORDER.forEach((name, index) => {
   const pane = map.createPane(name);
