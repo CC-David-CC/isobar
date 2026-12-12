@@ -114,3 +114,24 @@ There's no framework and no build step. What's in `js/` is exactly what the brow
 ## License
 
 [MIT](LICENSE) for the code in this repository. The files in `vendor/` keep their own licenses.
+
+### Desktop guest workflow, December 12, 2026
+
+The WebOS browser preview passed flat map zoom, first menu reuse and point
+forecasts with **Intel UHD Graphics 620** and **SwiftShader** in Chromium 141.
+Desktop used 1366 × 810. Emulated touch used 820 × 1040 and 390 × 844.
+Both renderers offered WebGL2. A browser without WebGL was not tested.
+
+In a fresh guest tab, use Apps → Weather & Maps → Weather Maps to return to
+the initial map. Minimize first on a phone. On the flat map, use the zoom
+buttons or pinch on a phone. The tablet resize grip should leave both buttons
+accessible. Search the layers for an unknown term and then for temperature.
+Choose Air temperature. Search for 33.749, -84.388, press Escape, search again
+and choose the result. The test received seven days of forecast data with
+provider attribution from the WebOS weather service. The phone view switch
+remained accessible when loading the globe failed.
+
+The test deliberately blocked third-party requests. It checked the layer
+legend and fallback behavior. Live map imagery, 3D rendering, model field
+values, signed-in saved places, delegated commands and physical touch remain
+unverified.

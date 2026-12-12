@@ -415,7 +415,7 @@ h2 { font-size: 21px; font-weight: 700; }
   .layer-name { font-size: 14px; }
   .layer-toggle[aria-pressed="true"] .legend { display: none; }
   .layer-status { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  #notice { top: 92px; width: calc(100% - 24px); text-align: center; }
+  #notice { top: calc(124px + env(safe-area-inset-top, 0px)); width: calc(100% - 24px); text-align: center; }
   #map .leaflet-control-zoom { display: none; }
   #map .leaflet-control-attribution { max-width: 100cqw; font-size: 10px; }
   #strip { max-height: 68cqh; padding-right: 12px; padding-left: 12px; }
@@ -795,7 +795,7 @@ h2 { font-size: 21px; font-weight: 700; }
 @container isobar (max-width: 640px) {
   #globe .maplibregl-ctrl-group { display: none; }
   #globe .maplibregl-ctrl-bottom-right .globe-credits { max-width: 100cqw; font-size: 10px; text-align: left; }
-  #view-toggle { top: 8px; right: max(12px, env(safe-area-inset-right)); bottom: auto; padding: 4px 8px; font-size: 12px; }
+  #view-toggle { z-index: 1001; top: max(6px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); bottom: auto; padding: 4px 8px; font-size: 12px; }
 }
 
 /* A window-sized containing block; no page-wide CSS or fixed viewport geometry. */
@@ -806,4 +806,23 @@ h2 { font-size: 21px; font-weight: 700; }
 
 @media (any-pointer: coarse) {
   #timeline input, #timeline .quiet-button { min-height: 44px; }
+}
+
+/* Keep the map controls above the 44px Desktop resize handle on touch tablets.
+   The map measures this credit box to position the view toggle and timeline. */
+@media (any-pointer: coarse) {
+  @container isobar (min-width: 641px) {
+    :host(.isobar-content) #map .leaflet-control-attribution,
+    :host(.isobar-content) #globe .globe-credits { padding-bottom: 32px; }
+  }
+}
+
+/* Center messages in the visible map beside the layer panel. */
+@container isobar (min-width: 641px) {
+  #hint, #notice {
+    left: calc(50% + var(--rail-width) / 2);
+    width: max-content;
+    max-width: calc(100% - var(--rail-width) - 36px);
+    text-align: center;
+  }
 }
