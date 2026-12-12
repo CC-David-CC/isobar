@@ -1,5 +1,8 @@
 import { loadLibraries } from './js/libraries.js';
 import { markup } from './js/template.js';
+import { createLocationStore } from './js/locations.js';
+import { SavedPlaces } from './js/saved-places.js';
+import { load } from './js/store.js';
 
 const styles = ['vendor/leaflet/leaflet.css', 'vendor/maplibre-gl/maplibre-gl.css', 'css/style.css'];
 let fonts;
@@ -65,15 +68,23 @@ export function mount(host) {
   // All imports and assets resolve relative to this module, including when served in a subdirectory.
   Promise.all([loadLibraries(), ...styles.map((path) => loadStyle(root, path, lifetime.signal)), loadFonts()])
     .then(() => import('./js/main.js'))
-    .then(({ startIsobar }) => {
+    .then(async ({ startIsobar }) => {
       if (disposed) return;
       const subject = !domHost && host.storage?.signedInSubject?.();
       const placeKey = domHost ? 'places.standalone' : subject ? 'places.account.' + encodeURIComponent(subject) : null;
+      const store = subject ? createLocationStore(host) : null;
+      const places = store ? new SavedPlaces(store, load(placeKey, [])) : null;
+      if (places) {
+        loading.textContent = 'Loading saved places…';
+        await places.reload();
+        if (disposed) return;
+      }
       surface.innerHTML = markup;
       const guest = !domHost && host.session?.()?.public.kind === 'anonymous';
       const defaultView = guest ? {center:[39, -98], zoom:4, radar:'radar', globeShare:1.05}
         : !domHost ? {center:[33.749, -84.38798], zoom:6, radar:'radar'} : null;
-      stop = startIsobar(root, surface, { placeKey, defaultView, guest });
+      if (places?.home) defaultView.center = [places.home.lat, places.home.lon];
+      stop = startIsobar(root, surface, { placeKey, places, defaultView, guest });
       element.dataset.state = 'ready';
       element.removeAttribute('aria-busy');
     }).catch((error) => {

@@ -2,9 +2,17 @@
 
 This copy adds a synchronous **`mount(host) → { element, dispose }`** entry at `app.mjs`. See [WEBOS.md](WEBOS.md) for integration, teardown and verification limits. The standalone page uses the same entry. The upstream project description follows.
 
+## Personal places in WebOS
+
+In **Weather**, choose **Manage places** to search, add, reorder or hide cities. Choose **Default** and **Save to account** to change where both apps start. **Cancel** discards the draft. In **Weather Maps**, open **Saved places** and choose **Set as Home** to change the same default. Visiting a city leaves Home unchanged. Reopen the other app to load changes.
+
+Signed-in changes use the private `Weather Places.json` file in Files. Both apps check the account and the previous revision before writing. If a different window saved first, reload the list before editing again. The signed-in `list-weather-places` command accepts `{}` and returns the visible labels and the home label. It provides no separate coordinate or account fields. A saved label can include coordinates. A guest's changes last only in the open window.
+
+Local Chromium 141 tests on 12 December 2026 exercised the shared list on Intel UHD Graphics 620 and SwiftShader, including touch emulation and a desktop keyboard. Hardware graphics were optional for these controls. Physical phones and additional browsers still need testing. See [WebOS integration](WEBOS.md).
+
 A free, open-source live weather map of the whole world. It has animated wind and ocean currents, radar, satellite views, cyclones, airports and hundreds of forecast and measurement layers: temperature, rain, soil moisture, evapotranspiration, air quality, waves and more. Click anywhere for a forecast.
 
-**Live site: <https://us2id.github.io/isobar/>**
+[WebOS desktop](https://ksu.codes/) · [Upstream demo](https://us2id.github.io/isobar/)
 
 Its map renderer runs in the browser. Point forecasts and place-name searches use the shared WebOS weather backend.
 

@@ -2,6 +2,7 @@
 import { el } from './dom.js';
 import { formatCoordinates } from './format.js';
 import { load, save } from './store.js';
+import { mapPlace, placeLabels } from './saved-places.js';
 
 const GEOCODER = '/services/weather/places';
 const WAIT_MS = 280;
@@ -33,8 +34,9 @@ export function geocoderResults(results = []) {
 }
 
 export class PlaceSearch {
-  constructor({ input, list, onPick, placeKey, root = input.getRootNode() }) {
+  constructor({ input, list, onPick, placeKey, places, root = input.getRootNode() }) {
     Object.assign(this, { input, list, onPick });
+    this.places = places;
     this.placeKey = placeKey;
     this.saved = placeKey ? load(placeKey, []) : [];
     this.recent = [];
@@ -47,18 +49,25 @@ export class PlaceSearch {
     input.addEventListener('focus', () => this.onInput());
     input.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
+        event.stopPropagation();
         input.value = '';
         this.close();
         input.blur();
       }
       if (event.key === 'Enter') {
         event.preventDefault();
-        this.list.querySelector('button')?.click();
+        if (!this.list.hidden) this.list.querySelector('.place-option')?.click();
       }
       if (event.key === 'ArrowDown') {
         event.preventDefault();
-        this.list.querySelector('button')?.focus();
+        if (!this.list.hidden) this.list.querySelector('.place-option')?.focus();
       }
+    });
+    list.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      input.focus();
+      this.close();
     });
     root.addEventListener('click', (event) => {
       if (!event.composedPath().some((node) => node.classList?.contains('place-search'))) this.close();
@@ -91,13 +100,15 @@ export class PlaceSearch {
   }
 
   close() {
+    clearTimeout(this.timer);
+    this.request?.abort();
+    this.request = null;
     this.list.hidden = true;
     this.input.setAttribute('aria-expanded', 'false');
   }
 
   onInput() {
-    clearTimeout(this.timer);
-    this.request?.abort();
+    this.close();
     const text = this.input.value.trim();
     if (!text) {
       this.showSuggestions();
@@ -108,17 +119,16 @@ export class PlaceSearch {
       this.render([{ title: null, places: [coordinates] }]);
       return;
     }
-    if (text.length < 2) {
-      this.close();
-      return;
-    }
+    if (text.length < 2) return;
     this.timer = setTimeout(() => this.search(text), WAIT_MS);
   }
 
   showSuggestions() {
     const sections = [];
-    if (this.saved.length) sections.push({ title: 'Saved', places: this.saved });
-    if (this.recent.length) sections.push({ title: 'Recent', places: this.recent });
+    const saved = this.places ? this.places.visible.map(mapPlace) : this.saved;
+    const recent = this.places ? this.recent.filter(point => !this.places.match(point)) : this.recent;
+    if (saved.length) sections.push({ title: 'Saved', places: saved });
+    if (recent.length) sections.push({ title: 'Recent', places: recent });
     if (sections.length) this.render(sections);
     else this.close();
   }
@@ -132,7 +142,7 @@ export class PlaceSearch {
       if (!response.ok) throw new Error(`Search returned ${response.status}`);
       const { results } = await response.json();
       if (this.request !== request) return;
-      const places = (results || []).map(p => ({lat: p.lat, lng: p.lon, name: p.name, detail: [p.admin1, p.country].filter(Boolean).join(', ')}));
+      const places = (results || []).map(mapPlace);
       this.render([{ title: null, places, empty: `No places found for "${text}".` }]);
     } catch {
       if (this.request === request && !request.signal.aborted) {
@@ -141,17 +151,38 @@ export class PlaceSearch {
     }
   }
 
+  refreshPlaces() {
+    if (this.list.hidden) return;
+    if (!this.input.value.trim()) this.showSuggestions();
+    else for (const [button, point, label] of this.saveButtons) this.controls.updateButton(button, point, true, label);
+  }
+
+  result(place, label) {
+    const option = el('button', {
+      type: 'button', class: 'place-option', onClick: () => this.pick(place),
+    }, el('span', { class: 'place-name', text: place.name }),
+    place.detail ? el('span', { class: 'place-detail', text: place.detail }) : null);
+    if (label !== place.name) option.setAttribute('aria-label', label);
+    const item = el('li', { class: 'place-result' }, option);
+    if (this.controls) {
+      const action = el('button', {
+        type: 'button', class: 'place-save', onClick: () => this.controls.saveOrManage(place),
+      });
+      this.saveButtons.push([action, place, label]);
+      this.controls.updateButton(action, place, true, label);
+      item.append(action);
+    }
+    return item;
+  }
+
   render(sections) {
+    this.saveButtons = [];
+    const labels = placeLabels(sections.flatMap(section => section.places));
+    let index = 0;
     const nodes = sections.flatMap(({ title, places, empty }) => [
       title ? el('li', { class: 'place-title', text: title }) : null,
       ...(places.length === 0 && empty ? [el('li', { class: 'place-empty', text: empty })] : []),
-      ...places.map((place) => el('li', {},
-        el('button', {
-          type: 'button',
-          class: 'place-option',
-          onClick: () => this.pick(place),
-        }, el('span', { class: 'place-name', text: place.name }), place.detail ? el('span', { class: 'place-detail', text: place.detail }) : null),
-      )),
+      ...places.map(place => this.result(place, labels[index++])),
     ].filter(Boolean));
     this.list.replaceChildren(...nodes);
     this.list.hidden = nodes.length === 0;

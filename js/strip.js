@@ -8,11 +8,11 @@ import { describeWind, fullTemp, shortTemp } from './units.js';
 
 
 export class ForecastStrip {
-  constructor(root, { surface, getSystem, getMapValue, fieldContext, onOpened, onClosed, isSaved, onToggleSaved }) {
+  constructor(root, { surface, getSystem, getMapValue, fieldContext, onOpened, onClosed, isSaved, onToggleSaved, updateSave }) {
     const scope = root.getRootNode();
     const byId = (id) => scope.getElementById(id);
     this.surface = surface;
-    Object.assign(this, { root, getSystem, getMapValue, fieldContext, onOpened, onClosed, isSaved, onToggleSaved });
+    Object.assign(this, { root, getSystem, getMapValue, fieldContext, onOpened, onClosed, isSaved, onToggleSaved, updateSave });
     this.tab = 'forecast';
     this.tabData = new Map();
     this.mapValue = byId('strip-map-value');
@@ -62,12 +62,12 @@ export class ForecastStrip {
   placeInfo() {
     const { lat, lng, name } = this.point;
     const { state, data } = this.forecast;
-    return { lat, lng, name: name ?? (state === 'ready' ? data.place : formatCoordinates(lat, lng)) };
+    return { ...this.point, name: name ?? (state === 'ready' ? data.place : formatCoordinates(lat, lng)) };
   }
 
   renderTools() {
-    const saved = this.isSaved(this.point);
-    this.saveButton.textContent = saved ? 'Remove from saved' : 'Save place';
+    if (this.updateSave) this.updateSave(this.saveButton, this.point);
+    else this.saveButton.textContent = this.isSaved(this.point) ? 'Remove from saved' : 'Save place';
     const value = this.getMapValue(this.point.lat, this.point.lng);
     this.mapValue.textContent = value ?? '';
     this.mapValue.hidden = !value;
@@ -130,11 +130,12 @@ export class ForecastStrip {
     renderPointFields(this.tabPanel, data, this.getSystem());
   }
 
-  async open({ lat, lng, name }) {
+  async open(point) {
+    const { lat, lng } = point;
     this.request?.abort();
     const request = new AbortController();
     this.request = request;
-    this.point = { lat, lng, name };
+    this.point = point;
     this.tabData.clear();
     this.forecast = { state: 'loading' };
     this.alerts = { state: 'loading' };

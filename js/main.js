@@ -22,6 +22,7 @@ import { IsobarLayer } from './isobars.js';
 import { Panel } from './panel.js';
 import { AirportLayer, CycloneLayer, EventLayer } from './points-layers.js';
 import { PlaceSearch } from './search.js';
+import { placesPanel } from './places-panel.js';
 import * as preferences from './store.js';
 import { ForecastStrip } from './strip.js';
 import { Timeline } from './timeline.js';
@@ -30,7 +31,7 @@ import { WmsLayer } from './wms-layer.js';
 
 import { Lifetime } from './lifetime.js';
 
-export function startIsobar(root, surface, {placeKey, defaultView, guest = false}) {
+export function startIsobar(root, surface, {placeKey, places, defaultView, guest = false}) {
 const transient = new Map();
 const load = guest ? (key,fallback) => transient.get(key) ?? fallback : preferences.load;
 const save = guest ? (key,value) => transient.set(key,value) : preferences.save;
@@ -44,7 +45,12 @@ try {
 // ---- Map ----
 const map = L.map(byId('map'), { zoomControl: false, minZoom: 2, maxZoom: 11, worldCopyJump: true });
 map.isobarSignal = lifetime.signal;
-lifetime.add(() => map.remove());
+lifetime.add(() => {
+  // Leaflet 1.9.4 leaves its 250 ms zoom completion timer running after
+  // remove() deletes the map pane. Mark this instance's transition finished.
+  map._animatingZoom = false;
+  map.remove();
+});
 const opening = defaultView ?? openingView(Intl.DateTimeFormat().resolvedOptions().timeZone, -new Date().getTimezoneOffset());
 if (opening.bounds) map.fitBounds(opening.bounds, { animate: false });
 else map.setView(opening.center, opening.zoom, { animate: false });
@@ -359,6 +365,7 @@ function mapValueAt(lat, lng) {
 }
 
 let search = null;
+let placeControls = null;
 const strip = new ForecastStrip(byId('strip'), {
   surface,
   getSystem: () => system,
@@ -371,14 +378,17 @@ const strip = new ForecastStrip(byId('strip'), {
     view.focus();
   },
   isSaved: (place) => search.isSaved(place),
-  onToggleSaved: (place) => search.toggleSaved(place),
+  onToggleSaved: (place) => placeControls ? placeControls.saveOrManage(place) : search.toggleSaved(place),
+  updateSave: places ? (button, point) => placeControls.updateButton(button, point) : null,
 });
 
 lifetime.add(() => strip.dispose());
 
-function openForecast(where, name) {
+function openForecast(where) {
   if (!alive()) return;
-  const point = { lat: where.lat, lng: wrapLongitude(where.lng), name };
+  const lng = Math.abs(where.lng) <= 180 ? where.lng : wrapLongitude(where.lng);
+  const point = { ...where, lat: where.lat, lng };
+  placeControls?.clearConfirmation();
   spot = { lat: where.lat, lng: where.lng };
   view.setSpot(spot.lat, spot.lng);
   followSpot = true;
@@ -432,7 +442,7 @@ map.on('keypress', ({ originalEvent }) => {
   if (originalEvent.key === 'Enter' && root.activeElement === map.getContainer()) openForecast(map.getCenter());
 });
 root.addEventListener('keydown', (event) => {
-  if (event.key !== 'Escape') return;
+  if (event.key !== 'Escape' || byId('saved-dialog')?.open) return;
   if (byId('about').open) { byId('about').close(); byId('about-open').focus(); }
   else if (strip.isOpen) strip.close();
 }, { signal: lifetime.signal });
@@ -440,18 +450,30 @@ hint.hidden = load('hintDismissed', false);
 
 // ---- Finding a place ----
 search = new PlaceSearch({
-  placeKey,
+  placeKey: places ? null : placeKey,
+  places,
   root,
   input: byId('place-input'),
   list: byId('place-results'),
   onPick: (place) => {
     view.goTo(place.lat, place.lng, 7);
     panel.closeOnPhone();
-    openForecast({ lat: place.lat, lng: place.lng }, place.name);
+    openForecast(place);
   },
 });
 
 lifetime.add(() => search.dispose());
+if (places) {
+  placeControls = placesPanel(root, surface, places, {
+    signal: lifetime.signal,
+    visit: point => search.pick(point),
+    refresh: () => {
+      search.refreshPlaces();
+      if (strip.isOpen) strip.renderTools();
+    },
+  });
+  search.controls = placeControls;
+}
 let noticeTimer;
 lifetime.add(() => clearTimeout(noticeTimer));
 const showNotice = (text) => {

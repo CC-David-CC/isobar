@@ -826,3 +826,85 @@ h2 { font-size: 21px; font-weight: 700; }
     text-align: center;
   }
 }
+
+/* Signed-in location controls live in the existing layer rail. */
+.has-places .place-search { flex-wrap: wrap; }
+.has-places .place-search input { width: auto; flex: 1; }
+.has-places #place-results {
+  position: static;
+  flex: 0 0 100%;
+  max-height: min(260px, 34cqh);
+}
+.has-places .place-result { display: flex; align-items: center; }
+.has-places .place-option { min-width: 0; overflow-wrap: anywhere; }
+.places-tools, .saved-actions, .saved-heading {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.places-tools { padding: 0 8px 4px; }
+.places-tools button, .has-places .place-save, .has-places > button,
+#saved-dialog button, #saved-dialog input {
+  font: inherit;
+  color: var(--snow);
+  border: 1px solid var(--night-line);
+  border-radius: 4px;
+  background: rgb(234 242 247 / 0.09);
+  padding: 5px 9px;
+  min-height: 34px;
+  cursor: pointer;
+}
+.places-tools button, .has-places #layers-toggle { flex: 1 0 auto; width: auto; margin: 0; }
+.has-places .place-save { flex: none; margin-right: 4px; }
+.has-places > button { margin: 4px 8px; }
+.has-places button:disabled, #saved-dialog button:disabled { color: var(--mist); cursor: default; }
+.places-status { color: var(--lamp); font-size: 13px; overflow-wrap: anywhere; }
+.has-places .places-status { padding: 2px 8px 5px; }
+#saved-dialog {
+  position: absolute;
+  z-index: 2100;
+  inset: 8px;
+  width: min(520px, calc(100cqw - 16px));
+  max-width: none;
+  max-height: calc(100cqh - 16px);
+  margin: auto;
+  padding: 0 16px 12px;
+  border: 1px solid var(--night-line);
+  border-radius: 8px;
+  background: var(--night);
+  color: var(--snow);
+  box-shadow: 0 8px 36px rgb(5 12 22 / 0.6), 0 0 0 200vmax rgb(5 12 22 / 0.58);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+.saved-heading {
+  position: sticky;
+  top: 0;
+  padding: 12px 0;
+  justify-content: space-between;
+  background: var(--night);
+}
+#saved-dialog input { width: 100%; margin-top: 10px; cursor: text; }
+#saved-dialog > p { margin: 4px 0; }
+#saved-dialog h3 { margin: 14px 0 4px; }
+.saved-row { border-top: 1px solid var(--night-line); padding: 10px 0; scroll-margin-top: 72px; }
+.saved-list { margin-top: 8px; }
+.saved-actions { margin-top: 8px; }
+.saved-badge { color: var(--lamp); margin-left: 10px; }
+#saved-dialog button:hover:not(:disabled), .places-tools button:hover:not(:disabled),
+.has-places .place-save:hover:not(:disabled) { border-color: var(--mist); }
+@container isobar (max-width: 640px) {
+  .isobar-root:has(.has-places) #notice { top: calc(var(--places-rail-height, 120px) + 6px); }
+  .has-places .places-tools { gap: 4px; }
+  .has-places .places-tools button { font-size: 13px; padding: 4px 7px; }
+  .isobar-root:has(.has-places) .strip-tools { flex-wrap: wrap; }
+}
+@media (any-pointer: coarse) {
+  .has-places .place-search button, .has-places .place-search input,
+  .places-tools button, .has-places > button, #saved-dialog button,
+  #saved-dialog input, .isobar-root:has(.has-places) .strip-tools button { min-height: 44px; }
+  #saved-dialog input, .has-places .place-search input { font-size: 16px; }
+  .has-places #locate { width: 44px; }
+}
