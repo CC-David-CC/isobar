@@ -84,7 +84,8 @@ export function mount(host) {
       const defaultView = guest ? {center:[39, -98], zoom:4, radar:'radar', globeShare:1.05}
         : !domHost ? {center:[33.749, -84.38798], zoom:6, radar:'radar'} : null;
       if (places?.home) defaultView.center = [places.home.lat, places.home.lon];
-      stop = startIsobar(root, surface, { placeKey, places, defaultView, guest });
+      stop = startIsobar(root, surface, { placeKey, places, defaultView, guest,
+        location: host.location, setTitle: host.setTitle });
       element.dataset.state = 'ready';
       element.removeAttribute('aria-busy');
     }).catch((error) => {

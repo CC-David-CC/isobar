@@ -23,6 +23,7 @@ export class ForecastStrip {
     this.tabButtons = [...root.querySelectorAll('[data-tab]')];
     for (const button of this.tabButtons) button.addEventListener('click', () => this.setTab(button.dataset.tab));
     this.saveButton.addEventListener('click', () => {
+      if (this.point?.device) return;
       this.onToggleSaved(this.placeInfo());
       this.renderTools();
     });
@@ -66,8 +67,13 @@ export class ForecastStrip {
   }
 
   renderTools() {
-    if (this.updateSave) this.updateSave(this.saveButton, this.point);
-    else this.saveButton.textContent = this.isSaved(this.point) ? 'Remove from saved' : 'Save place';
+    this.saveButton.hidden = this.copyButton.hidden = !!this.point.device;
+    if (this.point.device) this.saveButton.disabled = true;
+    else if (this.updateSave) this.updateSave(this.saveButton, this.point);
+    else {
+      this.saveButton.disabled = false;
+      this.saveButton.textContent = this.isSaved(this.point) ? 'Remove from saved' : 'Save place';
+    }
     const value = this.getMapValue(this.point.lat, this.point.lng);
     this.mapValue.textContent = value ?? '';
     this.mapValue.hidden = !value;
@@ -172,6 +178,12 @@ export class ForecastStrip {
     this.request?.abort();
     this.request = null;
     this.root.hidden = true;
+    if (this.point?.device) {
+      this.point = null;
+      this.forecast = {state:'idle'};
+      this.alerts = {state:'idle'};
+      this.tabData.clear();
+    }
     this.root.classList.remove('rising');
     this.publishHeight();
     this.onClosed?.();
@@ -207,7 +219,7 @@ export class ForecastStrip {
     const { lat, lng } = this.point;
     const { state, data } = this.forecast;
     const system = this.getSystem();
-    this.place.textContent = this.point.name ?? (data && state === 'ready' ? data.place : formatCoordinates(lat, lng));
+    this.place.textContent = this.point.name ? [this.point.name,this.point.admin1,this.point.country || this.point.countryCode].filter(Boolean).join(", ") : (data && state === 'ready' ? data.place : formatCoordinates(lat, lng));
     if (state === 'loading') {
       this.now.replaceChildren('Loading forecast');
     } else if (state === 'failed') {

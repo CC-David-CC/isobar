@@ -31,7 +31,7 @@ import { WmsLayer } from './wms-layer.js';
 
 import { Lifetime } from './lifetime.js';
 
-export function startIsobar(root, surface, {placeKey, places, defaultView, guest = false}) {
+export function startIsobar(root, surface, {placeKey, places, defaultView, guest = false, location: deviceLocation, setTitle}) {
 const transient = new Map();
 const load = guest ? (key,fallback) => transient.get(key) ?? fallback : preferences.load;
 const save = guest ? (key,value) => transient.set(key,value) : preferences.save;
@@ -373,6 +373,8 @@ const strip = new ForecastStrip(byId('strip'), {
   fieldContext: () => ({service, model, time: getTime()}),
   onOpened: keepSpotInView,
   onClosed: () => {
+    stopTracking();
+    setTitle?.('');
     view.clearSpot();
     spot = null;
     view.focus();
@@ -386,6 +388,7 @@ lifetime.add(() => strip.dispose());
 
 function openForecast(where) {
   if (!alive()) return;
+  if (!where.device) stopTracking();
   const lng = Math.abs(where.lng) <= 180 ? where.lng : wrapLongitude(where.lng);
   const point = { ...where, lat: where.lat, lng };
   placeControls?.clearConfirmation();
@@ -394,6 +397,8 @@ function openForecast(where) {
   followSpot = true;
   hint.hidden = true;
   save('hintDismissed', true);
+  const label = [point.name, point.admin1, point.country || point.countryCode].filter(Boolean).join(', ');
+  setTitle?.(label);
   strip.open(point);
 }
 
@@ -435,7 +440,7 @@ const flatView = {
 };
 let view = flatView;
 
-map.on('dragstart', () => { followSpot = false; });
+map.on('dragstart', takeOver);
 map.on('click', (event) => onMapClick(event.latlng));
 // Keyboard users can pan with the arrow keys and press Enter for the spot at the map's center.
 map.on('keypress', ({ originalEvent }) => {
@@ -484,20 +489,73 @@ const showNotice = (text) => {
   noticeTimer = setTimeout(() => { notice.hidden = true; }, 6000);
 };
 
+// The marker may use the precise fix. Only a rounded cell reaches the forecast strip.
+let tracking;
+function stopTracking() {
+  tracking?.abort();
+  tracking = undefined;
+  byId('locate').setAttribute('aria-pressed', 'false');
+}
+function takeOver() {
+  followSpot = false;
+  stopTracking();
+  if (strip.point?.device) strip.close();
+}
+lifetime.add(stopTracking);
+byId('place-input').addEventListener('input', (event) => {
+  if (!tracking) return;
+  takeOver();
+  event.target.focus();
+}, {signal:lifetime.signal});
 byId('locate').addEventListener('click', () => {
-  if (!navigator.geolocation) {
+  if (tracking) { takeOver(); return; }
+  if (!deviceLocation && !navigator.geolocation) {
     showNotice("This browser can't share your location.");
     return;
   }
-  navigator.geolocation.getCurrentPosition(
-    ({ coords }) => {
-      if (!alive()) return;
-      view.goTo(coords.latitude, coords.longitude, 8);
-      openForecast({ lat: coords.latitude, lng: coords.longitude });
-    },
-    () => showNotice("Couldn't get your location. Search for a place instead."),
-    { timeout: 10_000 },
-  );
+  const before = view.position();
+  const control = tracking = new AbortController();
+  const {signal} = control;
+  byId('locate').setAttribute('aria-pressed', 'true');
+  let timer;
+  let deviceSpot, latest;
+  let due = 0;
+  signal.addEventListener('abort', () => {
+    clearTimeout(timer);
+    if (deviceSpot && spot === deviceSpot) {
+      spot = null;
+      view.clearSpot();
+    }
+  }, {once:true});
+  const fix = ({latitude, longitude}) => {
+    if (!alive() || signal.aborted) return;
+    const lat = Number(latitude.toFixed(2)), lng = Number(longitude.toFixed(2));
+    spot = deviceSpot = {lat:latitude,lng:longitude};
+    view.goTo(latitude, longitude, 8);
+    view.setSpot(latitude, longitude);
+    followSpot = true;
+    latest = {lat,lng};
+    const sameCell = () => strip.point?.device && strip.point.lat === latest.lat && strip.point.lng === latest.lng;
+    if (timer !== undefined || sameCell()) return;
+    timer = setTimeout(() => {
+      timer = undefined;
+      if (signal.aborted || !alive() || sameCell()) return;
+      due = performance.now() + 1200;
+      placeControls?.clearConfirmation();
+      hint.hidden = true;
+      setTitle?.('My location');
+      strip.open({...latest,name:'My location',device:true});
+    }, Math.max(0, due - performance.now()));
+  };
+  const failed = () => {
+    if (!alive() || signal.aborted) return;
+    takeOver();
+    if (deviceSpot) view.goTo(before.lat, before.lng, before.zoom);
+    showNotice("Couldn't get your location. Search for a place instead.");
+  };
+  if (deviceLocation) deviceLocation.watch(fix,failed,{signal});
+  else navigator.geolocation.getCurrentPosition(position => fix(position.coords), failed,
+    {timeout:10000, enableHighAccuracy:true, maximumAge:0});
 });
 
 // ---- Readout under the pointer ----
@@ -590,7 +648,7 @@ const openGlobe = (lat, lng) => {
 const globeCallbacks = {
   onClick: onMapClick,
   onPointer: onPointerMoved,
-  onDragStart: () => { followSpot = false; },
+  onDragStart: takeOver,
   ...baseMapMessages,
 };
 
