@@ -1,5 +1,7 @@
 # Isobar — native WebOS app
 
+[Weather Maps and browser QCodex 0.179](docs/browser-qcodex-179.md) covers the map controls, shared places and forecast tools.
+
 This copy adds a synchronous **`mount(host) → { element, dispose }`** entry at `app.mjs`. See [WEBOS.md](WEBOS.md) for integration, teardown and verification limits. The standalone page uses the same entry. The upstream project description follows.
 
 ## Personal places in WebOS
