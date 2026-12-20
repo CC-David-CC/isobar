@@ -14,7 +14,7 @@ const hour = (i, overrides = {}) => ({
   isDay: true,
   ...overrides,
 });
-const OPTIONS = { system: 'metric', timeZone: 'America/Chicago', locale: 'en-US', pxPerHour: 20 };
+const OPTIONS = { now: START, system: 'metric', timeZone: 'America/Chicago', locale: 'en-US', pxPerHour: 20 };
 const hours = (count, make = () => ({})) => Array.from({ length: count }, (_, i) => hour(i, make(i)));
 
 test('picks round temperature ticks that enclose the data', () => {
@@ -67,6 +67,16 @@ test('marks midnights in the location\'s own time zone, and names the first stre
   const model = meteogramModel(hours(24), OPTIONS);
   assert.deepEqual(model.midnights, [40 + 12 * 20]);
   assert.deepEqual(model.days.map((day) => day.label), ['Today', 'Mon']);
+});
+
+test('uses the first forecast day in the place’s zone for future and older slots', () => {
+  // Both times are Sunday in UTC, but cross midnight in the forecast zone.
+  const now = Date.parse('2026-12-19T22:33:00-05:00');
+  const options = { ...OPTIONS, now, timeZone: 'America/New_York' };
+  const label = (start) => meteogramModel([hour(0, { start: Date.parse(start) })], options).days[0].label;
+  assert.equal(label('2026-12-19T23:00:00-05:00'), 'Today');
+  assert.equal(label('2026-12-20T01:00:00-05:00'), 'Sun');
+  assert.equal(label('2026-12-18T22:00:00-05:00'), 'Fri');
 });
 
 test('leaves out "Today" when the first midnight is too close for it', () => {

@@ -26,7 +26,7 @@ export function temperatureTicks(values) {
 }
 
 // Works out where everything goes, without touching the page.
-export function meteogramModel(hours, { system, timeZone, locale, pxPerHour }) {
+export function meteogramModel(hours, { system, timeZone, locale, pxPerHour, now = Date.now() }) {
   const plotTop = DAY_ROW;
   const plotBottom = DAY_ROW + PLOT_HEIGHT;
   const width = AXIS_WIDTH + hours.length * pxPerHour;
@@ -66,8 +66,12 @@ export function meteogramModel(hours, { system, timeZone, locale, pxPerHour }) {
     label: formatWeekday(hours[i].start, { timeZone, locale, style: 'short' }),
   }));
   // Name the first stretch too, unless the first midnight is too close to leave room for it.
-  if (midnights.length === 0 || midnights[0] * pxPerHour > 56) {
-    days.unshift({ x: AXIS_WIDTH, label: 'Today' });
+  if (hours.length && (midnights.length === 0 || midnights[0] * pxPerHour > 56)) {
+    const date = new Intl.DateTimeFormat('en-CA', { timeZone });
+    const first = hours[0].start;
+    const label = date.format(first) === date.format(now)
+      ? 'Today' : formatWeekday(first, { timeZone, locale, style: 'short' });
+    days.unshift({ x: AXIS_WIDTH, label });
   }
 
   const labelEvery = pxPerHour >= 18 ? 3 : 6;
