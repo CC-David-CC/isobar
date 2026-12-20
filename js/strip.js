@@ -229,7 +229,13 @@ export class ForecastStrip {
       );
     } else if (data.hours.length > 0) {
       const hour = data.hours[0];
-      this.now.replaceChildren(`This hour: ${fullTemp(hour.tempC, system)}, ${hour.summary.toLowerCase()}. ${describeWind(hour.windMs, hour.windFromDegrees, system)}.`);
+      // Use the first available forecast period, even when it starts later
+      // or on the next local day. Observations have a separate time and value.
+      const valid = new Intl.DateTimeFormat(undefined, {
+        timeZone: data.timeZone, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+      }).format(hour.start);
+      const label = data.stale ? 'Cached forecast' : 'Forecast';
+      this.now.replaceChildren(`${label} for ${valid} · ${fullTemp(hour.tempC, system)}, ${hour.summary.toLowerCase()}. ${describeWind(hour.windMs, hour.windFromDegrees, system)}.`);
     } else {
       this.now.replaceChildren('No hourly forecast is available for this spot.');
     }

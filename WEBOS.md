@@ -6,6 +6,8 @@ No build or external JS CDN is required. Serve `app.mjs`, `js/`, `css/`, `vendor
 
 ## Data and storage
 
+When you pick a point or visit a saved place, the forecast strip shows the first available hourly forecast. Its date, time and time zone belong to that place. A future period may start on the next local day. The Weather app can show a separate observed temperature. The source line in Maps gives the issue or retrieval time.
+
 Map clicks fetch the WebOS service at `/services/weather/weather?lat=…&lon=…`; place-name searches use `/services/weather/places?q=…`. The standalone server needs those routes served at its origin for shared point forecasts and place-name searches. Without them, the map, coordinate search and model fields operate independently; the forecast strip offers a retry. NWS supplies covered US points and MET Norway supplies points outside coverage. The strip identifies the provider and forecast issue or retrieval time, flags stale responses and suppresses expired or unverified point warnings. It only plots the provider’s actual forecast periods.
 
 GRIB2 indexes, the selected field’s HTTP 206 range, and imagery tiles travel directly between public infrastructure and the browser. Each window owns its GRIB worker and bounded decoded field cache. Selecting a detailed weather, land, air or ocean reading samples the available forecast grids. The model comparison samples surface temperature separately from NOAA GFS, ECMWF IFS and AIFS. A source with no matching field displays “Unavailable.”

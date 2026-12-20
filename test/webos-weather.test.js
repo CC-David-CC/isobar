@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { ForecastStrip } from '../js/strip.js';
 import {activeAlerts, forecastFromSnapshot} from '../js/webos-forecast.js';
 
 const now = Date.parse('2026-06-07T12:00:00Z');
@@ -29,4 +30,35 @@ test('stale or expired alert feeds and snapshots never supply active warnings', 
     assert.deepEqual(activeAlerts({...snapshot(), ...overrides}, now), {state: 'failed', alerts: []});
   }
   assert.deepEqual(activeAlerts({...snapshot(), provider: 'met-no', alertStatus: 'outside-coverage'}, now), {state: 'notCovered', alerts: []});
+});
+
+test('the forecast strip names the local period for a point or saved place and keeps the selected units', () => {
+  const now = Date.parse('2026-12-19T23:40:00-05:00');
+  const present = '2026-12-19T23:00:00-05:00';
+  const later = '2026-12-20T01:00:00-05:00';
+  for (const [start, system, label, value] of [
+    [present, 'imperial', 'Forecast', '28°F'],
+    [later, 'imperial', 'Forecast', '28°F'],
+    [later, 'metric', 'Cached forecast', '-2°C'],
+  ]) {
+    const data = forecastFromSnapshot({
+      ...snapshot(), current: {time: present, temperature: 2, source: 'observation'},
+      freshness: {stale: system === 'metric'},
+      hourly: [{time: start, temperature: -2, kind: 'cloudy'}],
+    }, 34, -85, now);
+    const place = {};
+    let description;
+    const point = start === later ? {name: 'Cedartown', admin1: 'GA', countryCode: 'US'} : {};
+    ForecastStrip.prototype.renderHead.call({
+      point, place, getSystem: () => system, forecast: {state: 'ready', data},
+      now: {replaceChildren(text) { description = text; }},
+    });
+    const stamp = new Date(start).toLocaleString(undefined, {
+      timeZone: 'America/New_York', month: 'short', day: 'numeric',
+      hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+    });
+    assert.equal(place.textContent, start === later ? 'Cedartown, GA, US' : 'Kent');
+    assert.ok(description.includes(label + ' for ' + stamp + ' · ' + value), description);
+    assert.doesNotMatch(description, /This hour|36°F|observed/i);
+  }
 });
